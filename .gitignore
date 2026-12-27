@@ -1,0 +1,25 @@
+.DS_Store
+__pycache__/
+*.pyc
+*.so
+*.dylib
+*.onnx
+.venv/
+.ruff_cache/
+*.mp4
+*.mov
+*.wav
+*.zip
+work/
+
+# Cleared public listening example only
+!docs/listen.mp4
+**/review.json
+**/lines.txt
+**/second.txt
+*.srt
+*.aiff
+*.m4a
+*.mkv
+*.pem
+.env
