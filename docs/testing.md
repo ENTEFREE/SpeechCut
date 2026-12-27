@@ -2,18 +2,18 @@
 
 ## Listen before reading the labels
 
-[Download the offline A/B page](https://raw.githubusercontent.com/ENTEFREE/SpeechCut/main/docs/listen.html) and open it in a browser. Each refresh shuffles the labels. The [short film](listen.mp4) uses a fixed order and reveals the edit at the end. Neither collects votes.
+[Download the offline A/B page](https://github.com/ENTEFREE/SpeechCut/releases/download/v1.0.0/SpeechCut-Listen.html) and open it in a browser. Each refresh shuffles the labels. The [short film](listen.mp4) uses a fixed order and reveals the edit at the end. Neither collects votes.
 
 We used **one reading**, Jing Li reading 鲁迅《故乡》 in [LibriVox’s Call to Arms, chapter 09](https://archive.org/details/call_to_arms_jl_librivox). The excerpt begins 1,203.27 seconds into the original MP3 and lasts 7.52 seconds. We retained seconds 0.32–6.98 of that excerpt. The animated waveform is drawn from the two voice tracks. The film adds titles and replays. Durations below exclude those additions.
 
 | Processing | Voice duration | Integrated loudness | Characters in a second ASR pass |
 | --- | ---: | ---: | ---: |
-| [Original upstream cut](https://github.com/lishanglong90/koubou-video-edit/tree/b62cc1a6594522e7d8ec23d82d0753d6178ed836) | 6.660 s | −15.3 LUFS | 25/25 |
+| [Reference cut · koubou-video-edit](https://github.com/lishanglong90/koubou-video-edit/tree/b62cc1a6594522e7d8ec23d82d0753d6178ed836) | 6.660 s | −15.3 LUFS | 25/25 |
 | SpeechCut bypass, `PACE = 0` | 6.660 s | −15.3 LUFS | 25/25 |
 | SpeechCut default, `PACE = 1` | 6.494 s | −15.3 LUFS | 25/25 |
 | SpeechCut hand-tuned | 6.146 s | −15.3 LUFS | 25/25 |
 
-The original upstream audio command ran unchanged. On this fixture the shared denoised samples matched exactly. SpeechCut flushes the final 30 ms of denoiser delay outside this cut. We verified byte-for-byte equality of the finished voice track between upstream and bypass. The edited cut reduced the duration by 0.514 s (7.7%). All three protected spans retained their mapped durations, 0.52 s, 0.31 s and 0.33 s. The first includes a breath. This example measures timing and recognized text. It does not establish listener preference or general transcription accuracy.
+The reference audio command ran unchanged. On this fixture the shared denoised samples matched exactly. SpeechCut flushes the final 30 ms of denoiser delay outside this cut. We verified byte-for-byte equality of the finished voice track between upstream and bypass. The edited cut reduced the duration by 0.514 s (7.7%). All three protected spans retained their mapped durations, 0.52 s, 0.31 s and 0.33 s. The first includes a breath. This example measures timing and recognized text. It does not establish listener preference or general transcription accuracy.
 
 ## Rebuild the test
 
@@ -57,4 +57,6 @@ Tested on an Apple Silicon Mac with Python 3.12.13, FFmpeg 9.0, ffprobe 8.1.2 an
 sudo apt-get install python3-venv ffmpeg git curl bzip2 fontconfig fonts-noto-cjk fonts-noto-cjk-extra g++
 ```
 
-The current release was not independently exercised on Linux, Intel Mac, Windows, a physical phone or a multi-speaker panel. Upstream reports Ubuntu 24.04 testing for its own version. We have no independent blind preference votes.
+We also tested a clean Ubuntu 24.04.5 ARM64 virtual machine with Python 3.12.3 and FFmpeg 6.1.1. Both systems installed the public skill in a fresh environment and passed all 23 automated tests. On Ubuntu, the downloaded demo reproduced the three durations and 25-character transcripts. Both short 1080p orientations, two SRTs and the text-only cover fallback passed. The six-minute phone test and real portrait checks ran on the Mac.
+
+We did not test Intel Mac, x86 Linux, Windows, a physical phone display or a multi-speaker panel. We have no independent blind preference votes.
