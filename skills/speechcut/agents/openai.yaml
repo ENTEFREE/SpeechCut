@@ -1,0 +1,5 @@
+interface:
+  display_name: "SpeechCut"
+  short_description: "Edit Mandarin speech and sync bilingual captions"
+  brand_color: "#006A58"
+  default_prompt: "Use $speechcut to edit this Mandarin take, preserve expressive pauses, and export a vertical cut with Chinese and English captions."
