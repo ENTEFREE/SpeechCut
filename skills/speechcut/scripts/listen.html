@@ -1,0 +1,20 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SpeechCut · 盲听</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f2e9;color:#142c2b;font:16px system-ui,sans-serif}main{max-width:740px;margin:7vh auto;padding:22px}header,small{font:600 12px monospace;letter-spacing:.1em}header{border-bottom:2px solid;padding-bottom:16px;display:flex;justify-content:space-between}h1{font-size:clamp(30px,6vw,52px);letter-spacing:-.045em;line-height:1.2;margin:40px 0 12px}p{line-height:1.7;margin:0 0 30px;color:#465f58}.pair{display:flex;gap:14px;margin-bottom:26px}button{font:inherit;border:1px solid #748682;background:transparent;color:inherit;cursor:pointer;padding:12px 16px;border-radius:8px}button:hover{border-color:#172e29}button:disabled{opacity:.4;cursor:default}.pair button{flex:1;text-align:left;padding:20px;background:#123c36;color:#fff;border:0}.pair button.active{background:#0b6756}.pair b{display:block;font:52px Georgia;margin:10px 0 30px}.votes{display:flex;flex-wrap:wrap;gap:8px}#answer{margin-top:24px;font-weight:600}footer{margin-top:38px;border-top:1px solid #b4c1b7;padding-top:16px;font-size:13px;color:#557069}</style>
+<main><header><span>FORECAST PICTURES</span><span>SPEECHCUT / A+B</span></header>
+<h1>哪一遍更像自然说话？</h1><p>听听拖音、换气和话说到一半的停顿。两段都听完再选，顺序随机。</p>
+<div class="pair"><button><small>TAKE 01</small><b>A</b><span>▶ 播放</span></button><button><small>TAKE 02</small><b>B</b><span>▶ 播放</span></button></div>
+<div class="votes"><button disabled>更喜欢 A</button><button disabled>更喜欢 B</button><button disabled>听不出差别</button></div>
+<p id="answer" role="status"></p><footer>内部试听 · 音频保存在此文件中，请勿转发。选择仅在本页显示。</footer></main>
+<script>
+const clips=/*TRACKS*/, flip=Number(Math.random()<.5), seen=new Set(),votes=[...document.querySelectorAll('.votes button')],buttons=[...document.querySelectorAll('.pair button')];
+const players=buttons.map((btn,i)=>{
+ const sound=new Audio(clips[i^flip]);
+ function paint(active){btn.classList.toggle('active',active);btn.querySelector('span').textContent=active?'Ⅱ 暂停':seen.has(i)?'↻ 重听':'▶ 播放'}
+ sound.onplaying=()=>paint(true);sound.onpause=()=>paint(false);
+ sound.onended=()=>{seen.add(i);paint(false);if(seen.size===2)votes.forEach(b=>b.disabled=false)};
+ btn.onclick=()=>{players[1-i].pause();sound.paused?sound.play():sound.pause()};return sound
+});
+votes.forEach(btn=>btn.onclick=()=>{document.querySelector('#answer').textContent=btn.textContent+'。 '+(flip?'A 为 SpeechCut，B 为基线。':'A 为基线，B 为 SpeechCut。');votes.forEach(b=>b.disabled=true)})
+</script></html>
