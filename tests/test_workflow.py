@@ -26,7 +26,8 @@ class Project(unittest.TestCase):
         self.write("source.mp4", "placeholder")
         self.write("plan.py", 'SOURCE="source.mp4"\nSIZE=(360,640)\nKEEP=[(0,2.5)]\nPACE=0\n')
         self.write(
-            "work/words.json", json.dumps([[0.2 * i + 0.05, ch] for i, ch in enumerate("二零二六年到了吗")])
+            "work/words.json",
+            json.dumps([[0.2 * i + 0.05, ch] for i, ch in enumerate("二零二六年到了吗")]),
         )
         self.write("lines.txt", "2026 年，\n到了吗？\n")
         self.write("second.txt", "1-2 Is it 2026?\n")
@@ -65,6 +66,24 @@ class Project(unittest.TestCase):
         self.add("CAPTION_STARTS={2:3}")
         self.execute("import subtitles; subtitles.align()", False, "Bad CAPTION_STARTS")
 
+    def test_wrap_at_a_chinese_clause(self):
+        self.execute(
+            "import subtitles as s; font=type('Font',(),{'getlength':staticmethod(len)})();"
+            "assert s.wrap('这就结束了，大家都回家去吧。',font,10)==['这就结束了，','大家都回家去吧。'];"
+            "assert all(not r.startswith('。') for r in s.wrap('我们学会使用 AI 创作。',font,9));"
+            "assert s.wrap('We keep walking',font,10)==['We keep','walking']"
+        )
+
+    def test_both_tracks_move_together_inside_the_safe_area(self):
+        self.add("CAPTION_SHIFT=56")
+        self.execute(
+            "import subtitles as s; s.align();p=s.build_ass('V');"
+            "text=open(p,encoding='utf-8').read();"
+            "assert 'pos(540,1511)' in text and 'pos(540,1518)' in text"
+        )
+        self.add("CAPTION_SHIFT=61")
+        self.execute("import subtitles as s; s.build_ass('V')", False, "CAPTION_SHIFT")
+
     def test_short_cues_survive_render(self):
         self.execute(
             "import subtitles as s; rows=[(0.1,0.32,'好')]; assert list(s._outside_big(rows,[(1,2)]))==rows"
@@ -102,7 +121,15 @@ class Project(unittest.TestCase):
         self.execute("import subtitles; print(subtitles.align())", message="没有译文的行")
 
     def test_reject_ranges(self):
-        for s in ("1-2 One\n2 Two", "2 Two\n1 One", "0 One", "1-3 Three", "1-2-3 Bad", "2-1 Bad", "1-2 "):
+        for s in (
+            "1-2 One\n2 Two",
+            "2 Two\n1 One",
+            "0 One",
+            "1-3 Three",
+            "1-2-3 Bad",
+            "2-1 Bad",
+            "1-2 ",
+        ):
             with self.subTest(s=s):
                 self.write("second.txt", s)
                 self.execute("import subtitles; subtitles.align()", False)
