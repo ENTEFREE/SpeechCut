@@ -4,17 +4,19 @@
 #   bash setup.sh                 全装
 #   bash setup.sh --no-cover      不要封面抠图模型（省 26 MB）
 #   bash setup.sh --no-music      不要乐器录音（省 187 MB）
+#   bash setup.sh --no-translation  不装本地英译模型，双语由助手写
 #   bash setup.sh --sensevoice    多装一个听写模型，用来对照（多 230 MB）
 #
 # 默认放在 ~/.cache/forecast-speechcut/v1/models-cache。要换地方，先设环境变量 KOUBOU_HOME。
 set -euo pipefail
 export ORT_DISABLE_TELEMETRY=1 # onnxruntime 默认会往微软发使用统计，关掉
 
-cover=1 music=1 sensevoice=0
+cover=1 music=1 sensevoice=0 translation=1
 for arg in "$@"; do
   case "$arg" in
     --no-cover) cover=0 ;;
     --no-music) music=0 ;;
+    --no-translation) translation=0 ;;
     --sensevoice) sensevoice=1 ;;
     *) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
   esac
@@ -101,6 +103,43 @@ if [ "$sensevoice" = 1 ]; then
   speech_model sherpa-onnx-sense-voice-zh-en-ja-ko-yue-int8-2024-07-17 c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51 f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc
 fi
 
+# Qwen3-4B-Instruct-2507, Apache-2.0. CPU inference on a verified llama.cpp release.
+if [ "$translation" = 1 ]; then
+  mt="$models/local-english"
+  mkdir -p "$mt"
+  case "$(uname -s)-$(uname -m)" in
+    Darwin-arm64) platform=macos-arm64 sum=305fa2edb2eca4504d8bd1a058cea592e14ecf080cbdf0875b863e2cea61098e ;;
+    Linux-aarch64) platform=ubuntu-arm64 sum=e98518add6a40cbe9bc1cf700ad19095bb77ef41fe2567b1e76380e402a1517f ;;
+    Linux-x86_64) platform=ubuntu-x64 sum=f7314b66fe1cdc0493b0fdd0eaac72dabca5226d16e442d544f969579c786de4 ;;
+    *) echo "Use --no-translation on this system and have the assistant write second.txt."; exit 1 ;;
+  esac
+  url="https://github.com/ggml-org/llama.cpp/releases/download/b13738/llama-b13738-bin-$platform.tar.gz"
+  fetch "$url" "$mt/runtime-b13738-$platform.tgz" "$sum"
+  python3 -I - "$mt" "$platform" <<'PYTHON'
+import os, re, subprocess, sys, tarfile, tempfile
+from pathlib import Path
+root, system = Path(sys.argv[1]), sys.argv[2]
+with tempfile.TemporaryDirectory(dir=root) as temp:
+    with tarfile.open(root / f"runtime-b13738-{system}.tgz", "r:gz") as archive:
+        # Extract the completion app, its libraries and license, never the server or other tools.
+        pattern = r"(?:LICENSE.*|llama-completion|lib(?:ggml[^/]*|llama(?:-common|-completion-impl)?|mtmd)(?:\.[0-9]+)*\.(?:dylib|so(?:\.[0-9]+)*))"
+        files = [m for m in archive if re.fullmatch(pattern, Path(m.name).name)]
+        archive.extractall(temp, members=files, filter="data")
+    exes = list(Path(temp).rglob("llama-completion"))
+    if len(exes) != 1:
+        sys.exit("Unexpected llama.cpp release layout")
+    exe = exes[0]
+    subprocess.run([exe,"--version"], stdin=subprocess.DEVNULL, check=True)
+    dest = root / "b13738"
+    dest.mkdir(exist_ok=True)
+    for item in exe.parent.iterdir():
+        os.replace(item,dest/item.name)
+PYTHON
+  echo "Local English subtitles use a 2.50 GB download. Use --no-translation for assistant translation."
+  fetch https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/a06e946bb6b655725eafa393f4a9745d460374c9/Qwen3-4B-Instruct-2507-Q4_K_M.gguf \
+    "$mt/Qwen3-4B-Instruct-2507-Q4_K_M.gguf" 3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597
+fi
+
 # ---- 封面抠图 ----
 if [ "$cover" = 1 ]; then
   # MODNet, ZHKKKe/MODNet and the Xenova ONNX conversion are Apache-2.0.
@@ -146,7 +185,7 @@ fi
 
 # ---- Python 包 ----
 python3 - <<'PY' || { echo "Python 包没装全：python3 -m pip install -r requirements.txt"; exit 1; }
-import cv2, numpy, onnxruntime, PIL, scipy, sherpa_onnx, soundfile  # noqa
+import cv2, numpy, onnxruntime, PIL, pypinyin, scipy, sherpa_onnx, soundfile  # noqa
 PY
 
 echo "都齐了，放在 $home"

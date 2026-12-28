@@ -80,8 +80,8 @@ def to_16k(source, target):
     run(["ffmpeg", "-y", "-v", "error", "-i", str(source), "-ac", "1", "-ar", "16000", str(target)])
 
 
-def transcribe(wav, words_path, engine="paraformer"):
-    """听写。words_path 存 [[秒, 字], ...]；返回一句一句的 (起, 止, 文字)。"""
+def recognizer_for(engine="paraformer"):
+    """Load one recognizer per job, also reusable across independent takes."""
     import sherpa_onnx
 
     folder = SENSEVOICE if engine == "sensevoice" else PARAFORMER
@@ -95,6 +95,25 @@ def transcribe(wav, words_path, engine="paraformer"):
     else:
         recognizer = sherpa_onnx.OfflineRecognizer.from_paraformer(paraformer=model, **shared)
 
+    return recognizer
+
+
+def transcribe(wav, words_path, engine="paraformer"):
+    """听写。words_path 存 [[秒, 字], ...]；返回一句一句的 (起, 止, 文字)。"""
+    recognizer = recognizer_for(engine)
+    sound, sr = sf.read(wav, dtype="float32")
+    if sr != 16000 or sound.ndim != 1:
+        raise SystemExit("Expected mono 16 kHz speech.")
+    words, lines = decode_speech(sound, recognizer)
+    with open(words_path, "w", encoding="utf-8") as f:
+        json.dump(words, f, ensure_ascii=False)
+    return lines
+
+
+def decode_speech(sound, recognizer):
+    """Keep VAD context inside the current recording at a file boundary."""
+    import sherpa_onnx
+
     config = sherpa_onnx.VadModelConfig()
     config.sample_rate = 16000
     config.silero_vad.model = str(VAD)
@@ -102,7 +121,6 @@ def transcribe(wav, words_path, engine="paraformer"):
     config.silero_vad.min_silence_duration = 0.35
     config.silero_vad.min_speech_duration = 0.1
     config.silero_vad.max_speech_duration = 18
-    sound, _ = sf.read(wav, dtype="float32")
     vad = sherpa_onnx.VoiceActivityDetector(config, buffer_size_in_seconds=len(sound) / 16000 + 60)
     for i in range(0, len(sound), 512):
         block = sound[i : i + 512]
@@ -122,9 +140,7 @@ def transcribe(wav, words_path, engine="paraformer"):
         result = stream.result
         words += [[round(start / 16000 + t, 3), token] for t, token in zip(result.timestamps, result.tokens)]
         lines.append((start / 16000, end / 16000, result.text))
-    with open(words_path, "w", encoding="utf-8") as f:
-        json.dump(words, f, ensure_ascii=False)
-    return lines
+    return words, lines
 
 
 def _speaking(sound):
