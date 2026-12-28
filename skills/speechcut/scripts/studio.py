@@ -148,10 +148,13 @@ def finish(*formats):
         audit(fmt)
 
 
-def audit(fmt):
+def audit(fmt, video=None):
     if fmt not in ("V", "H"):
         sys.exit("audit V or audit H")
-    video = fmt + ".mp4"
+    if video is None:
+        video = fmt + ".mp4"
+        if not Path(video).is_file() and Path("Exports", video).is_file():
+            video = str(Path("Exports", video))
     info = json.loads(sp.check_output(["ffprobe", "-v", "error", "-show_streams", "-of", "json", video]))
     streams = info["streams"]
     if sorted(s["codec_type"] for s in streams) != ["audio", "video"]:
@@ -218,7 +221,17 @@ def main():
         sys.exit("start FOLDER VIDEO [REFERENCE]")
     if cmd == "audit" and len(args) != 1:
         sys.exit("audit V or audit H")
-    if cmd == "demo":
+    if cmd in ("auto", "deliver"):
+        sys.path.insert(0, str(Path(__file__).parent))
+        from takes import auto, deliver
+
+        if cmd == "auto":
+            auto(args, run, audit)
+        elif args:
+            sys.exit("Run deliver from the project directory.")
+        else:
+            deliver(run, audit)
+    elif cmd == "demo":
         if len(args) != 2:
             sys.exit("demo NEW_FOLDER (--download | ORIGINAL_CHAPTER_09.mp3)")
         sys.path.insert(0, str(Path(__file__).parent))
@@ -237,6 +250,8 @@ def main():
     elif cmd == "audit":
         audit(*args)
     elif cmd == "help":
+        print("auto NEW_PROJECT (FOLDER | TAKE1 TAKE2 ...) → Exports/V.mp4, cover, Chinese + English SRT. "
+              "auto --help for options. To review first: auto --prepare, then deliver in the project.")
         print(
             "start FOLDER VIDEO [REFERENCE] → review → cut → write lines.txt + second.txt → finish V H. blind BASE.wav TUNED.wav NEW.html. demo NEW_FOLDER (--download | ORIGINAL_CHAPTER_09.mp3). Other commands: new listen frames grid align still sound cover render check audit"
         )
