@@ -1,5 +1,5 @@
 interface:
   display_name: "SpeechCut"
-  short_description: "Edit Mandarin speech and sync bilingual captions"
+  short_description: "Turn Mandarin takes into one subtitled vertical video"
   brand_color: "#006A58"
-  default_prompt: "Use $speechcut to edit this Mandarin take, preserve expressive pauses, and export a vertical cut with Chinese and English captions."
+  default_prompt: "Use $speechcut to turn these Mandarin takes into one upload-ready vertical video. Keep natural pauses, add Chinese and English captions, and export the cover and both SRT files."
