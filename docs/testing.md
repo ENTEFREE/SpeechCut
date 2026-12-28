@@ -1,8 +1,36 @@
 # What was tested
 
+## Multiple takes in 1.1.0
+
+The public comparison below measures speech timing on a single reading. The folder tests measured a different task, combining recordings into one upload file. We tested the new workflow on an Apple Silicon Mac. The offline suite now contains 55 tests.
+
+[Download three sample clips and both exports](https://github.com/ENTEFREE/SpeechCut/releases/download/v1.1.0/SpeechCut_Multi_TryIt.zip) or [view the reviewed MP4](https://github.com/ENTEFREE/SpeechCut/releases/download/v1.1.0/SpeechCut-Three-Takes.mp4). To run the commands below, extract the sample and place its `Takes` folder beside the repository. The three files come from a Forecast Pictures animation with Jing Li’s LibriVox reading, credited below. The README illustration depicts the workflow. The sample ZIP contains the actual files.
+
+```bash
+# Run once from the 1.1.0 source tree. Use a new project path for each trial.
+bash skills/speechcut/setup.sh --no-music
+bash skills/speechcut/run.sh auto ../cut ../Takes
+# Or ask the editing agent to review joins and supply English in the same request.
+bash skills/speechcut/run.sh auto ../reviewed --prepare ../Takes
+```
+
+Use the [workflow guide](../skills/speechcut/takes.md) to finish the reviewed pass. The CLI and the agent share the cut, timing, renderer and delivery checks. Agent review adds a listening and translation step, which is especially important for names, fragments and literary language.
+
+| Test | Observed result |
+| --- | --- |
+| Three mixed-format files | The same cleared animated reading was divided into 4:3, square and 9:16 files. Inputs used 30, 29.97 and 25 fps, two sample rates, different gains, a false start and file numbers 1, 2 and 10. Both paths produced one 238-frame MP4 (7.93 seconds including the ending), a feed cover and two complete SRTs. All three sources contributed speech in order. |
+| Five inputs with repeats | One byte-identical file, a superseded opening and a restart within a take were removed. Three distinct passages remained. A separate test with `--keep-repeats` kept two identical inputs. |
+| Two paths in explicit order | Rotated phone-style video followed the preceding clip as supplied, including a path with spaces and an apostrophe. The second path was treated as material. |
+| Twelve ordered files | Twelve distinct excerpts from a continuous private recording, renumbered and re-encoded at four frame rates, totalled 90.87 seconds after normalization. All twelve contributed to one 67.8-second MP4. At each of the 11 file transitions, we checked one frame on either side against the expected render and aligned the encoded voice with the mix by cross-correlation. Across the 13 cuts, including two inside clips, no added audio lag was detected at 48 kHz. The tested edit kept 29 Chinese and 28 English cues. |
+| Three original recordings | A separate local stress test with three tagged HLG phone recordings and Mandarin-only captions reduced 767.60 s to 687.13 s (20,614 frames). The first run had kept a single abandoned syllable. The corrected pass started with the complete sentence and passed the audio and picture checks. The final caption wrapping and vertical offset were subsequently tested on the shorter jobs. |
+| Input and export protection | An empty folder, missing file, invalid container, silent audio, missing audio, mixed folder and file arguments, invalid title and existing project were rejected. An intentional repeat, a quiet emphasis and ordinary breaths have separate checks. |
+| Delivery | Checked exact stream count, Rec.709, 1080 × 1920 at 30 fps, H.264 with 8-bit 4:2:0, AAC at 48 kHz, frame and sample counts, language coverage, decoding, black frames, freezes and peak levels. Tested the standalone ZIP from a path with spaces, reusing checksum-verified models. |
+
+The example tests do not show that twelve unrelated videos can be turned into a story. Some of the automatic English was overly literal. On the longer speech, the recognizer confused similar-sounding words and pronouns. The agent corrected these by ear for the reviewed edit. A timing check cannot judge meaning. The private files and their transcripts are excluded from both archives.
+
 ## Listen before reading the labels
 
-[Download the offline A/B page](https://github.com/ENTEFREE/SpeechCut/releases/download/v1.0.0/SpeechCut-Listen.html) and open it in a browser. Each refresh shuffles the labels. The [short film](listen.mp4) uses a fixed order and reveals the edit at the end. Neither collects votes.
+[Download the offline A/B page](https://github.com/ENTEFREE/SpeechCut/releases/download/v1.1.0/SpeechCut-Listen.html) and open it in a browser. Each refresh shuffles the labels. The [short film](listen.mp4) uses a fixed order and reveals the edit at the end. Neither collects votes.
 
 We used **one reading**, Jing Li reading 鲁迅《故乡》 in [LibriVox’s Call to Arms, chapter 09](https://archive.org/details/call_to_arms_jl_librivox). The excerpt begins 1,203.27 seconds into the original MP3 and lasts 7.52 seconds. We retained seconds 0.32–6.98 of that excerpt. The animated waveform is drawn from the two voice tracks. The film adds titles and replays. Durations below exclude those additions.
 
@@ -57,6 +85,6 @@ Tested on an Apple Silicon Mac with Python 3.12.13, FFmpeg 9.0, ffprobe 8.1.2 an
 sudo apt-get install python3-venv ffmpeg git curl bzip2 fontconfig fonts-noto-cjk fonts-noto-cjk-extra g++
 ```
 
-We also tested a clean Ubuntu 24.04.5 ARM64 virtual machine with Python 3.12.3 and FFmpeg 6.1.1. Both systems installed the public skill in a fresh environment and passed all 23 automated tests. On Ubuntu, the downloaded demo reproduced the three durations and 25-character transcripts. Both short 1080p orientations, two SRTs and the text-only cover fallback passed. The six-minute phone test and real portrait checks ran on the Mac.
+For the earlier single-source 1.0 release, we also tested a clean Ubuntu 24.04.5 ARM64 virtual machine with Python 3.12.3 and FFmpeg 6.1.1. Both systems installed the public skill in a fresh environment and passed all 23 automated tests. On Ubuntu, the downloaded demo reproduced the three durations and 25-character transcripts. Both short 1080p orientations, two SRTs and the text-only cover fallback passed. The six-minute phone test and real portrait checks ran on the Mac.
 
 We did not test Intel Mac, x86 Linux, Windows, a physical phone display or a multi-speaker panel. We have no independent blind preference votes.

@@ -15,7 +15,13 @@ from common import TOTAL, WORK, is_kept, load_json, opt, save_json, to_output, u
 # main 他说的那种话：竖直中心、字号；second 另一种语言；big 大字；wrap 一行最宽多少像素。
 # 字号是 ass 的行高，真正的字大约是它的 0.69
 LAYOUT = {
-    "V": {"size": (1080, 1920), "main": (1420, 71), "second": (1488, 52), "big": (1400, 108), "wrap": 746},
+    "V": {
+        "size": (1080, 1920),
+        "main": (1420, 71),
+        "second": (1488, 52),
+        "big": (1400, 108),
+        "wrap": 746,
+    },
     "H": {"size": (1920, 1080), "main": (952, 58), "second": (1012, 45), "big": (936, 98), "wrap": 1640},
 }
 LINE_HEIGHT = 1.448  # Noto Sans CJK 的行高是字号的多少倍
@@ -40,7 +46,9 @@ def _heard_characters():
 def _character_times(written, heard):
     """写好的每个字，在源视频里是第几秒。没对上的字按前后插。"""
     matched = [None] * len(written)
-    blocks = difflib.SequenceMatcher(None, [h[0] for h in heard], [w[0] for w in written], autojunk=False)
+    blocks = difflib.SequenceMatcher(
+        None, [h[0] for h in heard], [w[0] for w in written], autojunk=False
+    )
     for a, b, n in blocks.get_matching_blocks():
         for k in range(n):
             matched[b + k] = heard[a + k][1]
@@ -155,7 +163,9 @@ def _read_second(subs, limit):
 
 def write_srt(name, rows):
     def stamp(t):
-        return f"{int(t // 3600):02d}:{int(t // 60) % 60:02d}:{int(t) % 60:02d},{int(t * 1000) % 1000:03d}"
+        return (
+            f"{int(t // 3600):02d}:{int(t // 60) % 60:02d}:{int(t) % 60:02d},{int(t * 1000) % 1000:03d}"
+        )
 
     blocks = (f"{i}\n{stamp(a)} --> {stamp(b)}\n{text}\n" for i, (a, b, text) in enumerate(rows, 1))
     Path(name).write_text("\n".join(blocks), encoding="utf-8")
@@ -168,7 +178,26 @@ def wrap(text, font, limit):
     """太长就拆成两行，挑最匀的地方断。有空格的按词断，没有的按字断。"""
     if font.getlength(text) <= limit or len(text) <= 1:
         return [text]
-    joint = " " if " " in text else ""
+    if re.search("[一-鿿]", text):
+        # Prefer a clause boundary over equal widths. Never split an ASCII word or put
+        # a Chinese closing mark at the beginning of the next row.
+        ends = "，。！？、：；…,.?!:;”’》）】"
+        starts = "“‘《（【"
+        choices = []
+        for i in range(1, len(text)):
+            a, b = text[:i].rstrip(), text[i:].lstrip()
+            if not a or not b or b[0] in ends or a[-1] in starts:
+                continue
+            if re.fullmatch("[a-zA-Z0-9]{2}", text[i - 1 : i + 1]):
+                continue
+            width = max(font.getlength(a), font.getlength(b))
+            if width <= limit:
+                priority = width - (limit * 0.17 if a[-1] in ends else 0)
+                choices.append((priority, [a, b]))
+        if choices:
+            return min(choices, key=lambda item: item[0])[1]
+        # Keep a readable width if neither side fits inside the soft wrap limit.
+    joint = " " if " " in text and not re.search("[一-鿿]", text) else ""
     parts = text.split(" ") if joint else list(text)
     splits = ([joint.join(parts[:i]), joint.join(parts[i:])] for i in range(1, len(parts)))
     return min(splits, key=lambda rows: max(map(font.getlength, rows)))
@@ -219,6 +248,13 @@ def build_ass(fmt):
         layout["second"],
         layout["big"],
     )
+    if fmt == "V":
+        # Keep both translated lines inside 85% of the frame, even at the lowest setting.
+        shift = opt("CAPTION_SHIFT", 0)
+        if not isinstance(shift, int) or not -160 <= shift <= 60:
+            sys.exit("CAPTION_SHIFT must be a whole pixel from -160 to 60.")
+        main_y += shift
+        second_y += shift
     cx = width // 2
     main_font = ui_font("Bold", round(main_size / LINE_HEIGHT))
     second_font = ui_font("Bold", round(second_size / LINE_HEIGHT))
@@ -247,7 +283,9 @@ def build_ass(fmt):
 
     events = []
     for start, end, text in _outside_big(load_json("subs.json"), big_spans):
-        rows = (_highlight(r, opt("HOT_WORDS", [])) for r in fit(wrap(text, main_font, limit), main_font))
+        rows = (
+            _highlight(r, opt("HOT_WORDS", [])) for r in fit(wrap(text, main_font, limit), main_font)
+        )
         events.append(
             (
                 start,
@@ -284,12 +322,22 @@ def build_ass(fmt):
         "YCbCr Matrix: TV.709",
         "[V4+ Styles]",
         "Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, Spacing, BorderStyle, Outline, Shadow",
-        style("Main", ("PingFang SC" if sys.platform == "darwin" else "Noto Sans CJK SC"), main_size, -1, 4),
         style(
-            "Second", ("PingFang SC" if sys.platform == "darwin" else "Noto Sans CJK SC"), second_size, -1, 3
+            "Main", ("PingFang SC" if sys.platform == "darwin" else "Noto Sans CJK SC"), main_size, -1, 4
         ),
         style(
-            "Big", ("PingFang SC" if sys.platform == "darwin" else "Noto Sans CJK SC Black"), big_size, 0, 6
+            "Second",
+            ("PingFang SC" if sys.platform == "darwin" else "Noto Sans CJK SC"),
+            second_size,
+            -1,
+            3,
+        ),
+        style(
+            "Big",
+            ("PingFang SC" if sys.platform == "darwin" else "Noto Sans CJK SC Black"),
+            big_size,
+            0,
+            6,
         ),
         "[Events]",
         "Format: Layer, Start, End, Style, Text",

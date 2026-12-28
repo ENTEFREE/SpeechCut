@@ -7,8 +7,8 @@ case "$SPEECHCUT_HOME" in /*) ;; *) echo "SPEECHCUT_HOME must be an absolute pat
 export KOUBOU_HOME="$SPEECHCUT_HOME/models-cache"
 for arg in "$@"; do
   case "$arg" in
-    --no-cover|--no-music|--sensevoice) ;;
-    -h|--help) echo "bash setup.sh [--no-cover] [--no-music] [--sensevoice]"; exit 0 ;;
+    --no-cover|--no-music|--no-translation|--sensevoice) ;;
+    -h|--help) echo "bash setup.sh [--no-cover] [--no-music] [--no-translation] [--sensevoice]"; exit 0 ;;
     *) echo "Unsupported setup option: $arg"; exit 1 ;;
   esac
 done

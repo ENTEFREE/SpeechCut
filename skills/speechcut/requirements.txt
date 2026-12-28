@@ -6,3 +6,4 @@ soundfile>=0.13,<1
 onnxruntime>=1.21,<2
 sherpa-onnx==2.0.4
 imageio-ffmpeg>=0.6,<1
+pypinyin>=0.53,<1

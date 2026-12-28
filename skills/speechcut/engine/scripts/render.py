@@ -91,6 +91,9 @@ def render(fmt, out_path, start=0.0, duration=None, sound=WORK / "mix.wav", crf=
         raise SystemExit("Preview must include at least one frame")
     speech_end = int(TOTAL * FPS) - 1
     offset = first / FPS
+    # Match the complete picture frames at sample precision. FFmpeg -shortest
+    # can lose the last frame or AAC packet after fractional re-timing.
+    audio_length = (last - first) * (48000 // FPS)
 
     source_first = _source_index(min(first, speech_end) / FPS)
     seek, at = seek_args(source_first)
@@ -107,7 +110,8 @@ def render(fmt, out_path, start=0.0, duration=None, sound=WORK / "mix.wav", crf=
          "-vf", f"setpts=PTS+{offset}/TB,ass={ass},setpts=PTS-{offset}/TB,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=range=tv:color_primaries=bt709:color_trc=bt709:colorspace=bt709",
          "-c:v", "libx264", "-preset", "faster", "-crf", str(crf), "-profile:v", "high", "-g", str(FPS * 2),
          "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
-         "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart", str(out_path)],
+         "-af", f"aresample=48000,apad=whole_len={audio_length},atrim=end_sample={audio_length}",
+         "-c:a", "aac", "-b:a", "256k", "-movie_timescale", "48000", "-movflags", "+faststart", str(out_path)],
         stdin=subprocess.PIPE)
     # fmt: on
     frame = None

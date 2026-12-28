@@ -23,3 +23,16 @@ work/
 *.mkv
 *.pem
 .env
+
+# Local auto projects and optional model files
+*.gguf
+*.MOV
+*.MP4
+*.m4v
+*.webm
+*.mts
+*.m2ts
+*.avi
+Exports/
+**/cover_vertical.png
+**/cover_horizontal.jpg
