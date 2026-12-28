@@ -1,6 +1,6 @@
 ---
 name: speechcut
-description: Edit single-speaker Mandarin talking-head videos. Use for 口播剪辑、剪重录、收拖音、保留气口、中英双语字幕、横竖屏成片、封面、对照盲听. Includes local transcription and pitch-preserving speech retiming.
+description: Turn one or many Mandarin talking-head recordings into a finished subtitled video. Use for a folder of takes, 多条口播合成一条可发竖屏、自动剪口播、剪重录、收拖音、保留气口、中英双语字幕、横竖屏成片、封面、对照盲听. Includes local transcription, pitch-preserving speech retiming and export checks.
 ---
 
 # SpeechCut · Forecast Pictures
@@ -9,11 +9,20 @@ Keep the original intact. The agent makes edit decisions, corrects wording, tran
 
 ## Run
 
-Resolve the directory containing this file as an absolute path `S`. Prefix commands below with `bash "$S/run.sh"`. If setup is needed, use `bash "$S/setup.sh"` with Python 3.12, a C++17 compiler, FFmpeg, ffprobe, Git, curl, tar and bzip2. The first install downloads wheels, speech models, MODNet and instrument samples. Honor network restrictions. `--sensevoice` adds a second recognizer, `--no-music` skips samples and `--no-cover` skips portrait weights. See [dependencies](engine/THIRD_PARTY.md).
+Resolve the directory containing this file as an absolute path `S`. Prefix commands below with `bash "$S/run.sh"`. If setup is needed, use `bash "$S/setup.sh"` with Python 3.12, a C++17 compiler, FFmpeg, ffprobe, Git, curl, tar and bzip2. For agent-edited vertical cuts, `--no-translation --no-music --no-cover` installs the speech tools and skips optional downloads. The default setup also installs a 2.50 GB local English model and a llama.cpp runtime, MODNet and instrument samples. Honor network restrictions. `--sensevoice` adds a second recognizer. See [dependencies](engine/THIRD_PARTY.md).
 
 For a demo without personal footage, `demo NEW_FOLDER --download` rebuilds a [public-domain reading](https://archive.org/details/call_to_arms_jl_librivox) and an offline listening page. Accept a local chapter MP3 instead of `--download` when available.
 
-## Edit
+## One vertical video from a folder or several takes
+
+Use this workflow when the user wants an upload-ready vertical edit. Deliver the finished files in one request. Never ask the user to prepare transcripts, translations or a cut list. One Mandarin speaker, one story, less than an hour of source material. Keep the supplied order or use natural filename order for a folder. If the user requests automatic processing with no editorial intervention, run `auto NEW_PROJECT TAKES_FOLDER` directly with the local translation model installed, and check `Exports`.
+
+1. For a reviewed edit run `auto NEW_PROJECT --prepare TAKES_FOLDER` or `auto NEW_PROJECT --prepare clip1.mov clip2.mp4 clip3.mov`. Use `--zh-only` if requested. **Do not use start to combine files**. Its optional second file calibrates pace. Use `--keep-repeats` for intentional repetitions, `--keep-pauses` for long beats and `--pace 0` on already tightened speech. See [multiple takes](takes.md).
+2. Enter NEW_PROJECT. Inspect `review.json` for input order, duplicates, cuts, contextual wording changes and disagreements. Listen across each join and review the crop on every clip. Preserve meaningful pauses, repetitions, numbers and names. Use only the authorized content. For extra editorial cuts see [revisions](takes.md#revisions). If a recording is missing or invalid, explain which file needs attention. Never silently discard a failed input.
+3. Correct `lines.txt` from the audio, keeping the row count and anchors. Make the three `COVER["vertical"]` rows concise and specific to the speech. Use data literals, never executable transcript text. For bilingual delivery write UTF-8 `second.txt`, e.g. `1 Listen closely.` followed by `2-3 Can you hear the difference?`. Cover every row once, in order. Use natural short English. Keep private client material within authorized boundaries.
+4. Run `align` and `still V 1` (choose an actual output time), fix wrapping, short cues and errors, then `deliver`. After it succeeds, listen to and review `Exports/V.mp4` at normal speed. Check both SRTs, the cover, joins, framing, sync and `work/V-*.jpg`. Distinguish technical checks from editorial judgment. Report material uncertainties. Share only the files in Exports, never the raw project. Never post automatically.
+
+## Single take with an optional pace reference, horizontal or custom layout
 
 1. Run `start NEW_FOLDER SOURCE [REFERENCE]` and enter NEW_FOLDER. It copies SDR footage or converts tagged HLG/PQ to Rec.709 in the new folder. An optional finished clip by the same speaker calibrates the initial pacing. Read `review.json` and `work/words.json`. Check names and homophones by ear. `listen --second` gives a second opinion after installing SenseVoice.
 2. Read [plan fields](engine/references/plan.md). Inspect `frames 0.5 2` with valid source times. Verify `FACE` (center x, center y, width) or supply the framing by eye. Choose a clear cover time and replace all title placeholders. Provide `horizontal` and `horizontal_band` for H. Set `COVER["mode"] = "type"` for text-only covers. This leaves the actual video unchanged.
