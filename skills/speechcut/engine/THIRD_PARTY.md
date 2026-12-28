@@ -8,6 +8,12 @@ Forecast Pictures 新增代码见 [MIT 许可](../LICENSE)，改编的上游代�
 - [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) 允许按条款商用。重新分发时须遵守许可和署名要求。人物肖像、素材、商标和其他第三方组件的权利需单独核对。
 - 脚本调用外部 FFmpeg 进程。带 libx264 的构建适用 GPL 条款。`imageio-ffmpeg` 的 Python 包许可与其附带的 FFmpeg 二进制许可分开。Mac 使用系统自带的苹方，未分发字体文件。
 
+## 多素材与本地英文字幕
+
+- 可选的 [Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) 与 [Unsloth Q4_K_M GGUF 量化文件](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/tree/a06e946bb6b655725eafa393f4a9745d460374c9) 均标注 Apache-2.0。安装器固定版本并校验 SHA-256，约 2.50 GB。本地离线推理只接收字幕文本。
+- 使用 [llama.cpp b13738](https://github.com/ggml-org/llama.cpp/releases/tag/b13738) 发行包中的命令行推理程序和必要库。核心项目为 [MIT](https://github.com/ggml-org/llama.cpp/blob/b13738/LICENSE)，各组件保留其许可。安装器按系统校验对应的压缩包，安装在本机缓存目录。不会启动 HTTP 服务。
+- 用助手翻译或只需要中文字幕时可在安装时加 `--no-translation` 跳过以上两项。
+
 ## 系统里装的
 
 | 名字 | 作者 | 测试时的版本 | 做什么 | 许可 |
@@ -26,6 +32,7 @@ Forecast Pictures 新增代码见 [MIT 许可](../LICENSE)，改编的上游代�
 
 | 名字 | 作者 | 版本 | 做什么 | 许可 |
 |---|---|---|---|---|
+| [pypinyin](https://github.com/mozillazg/python-pinyin) | mozillazg 等 | 0.56.0 | 比较两遍转写中的同音字 | MIT |
 | [numpy](https://numpy.org/) | NumPy Developers | 2.5.5 | 算数 | BSD-3-Clause，里面有几块是 0BSD、MIT、Zlib、CC0-1.0 |
 | [scipy](https://scipy.org/) | Enthought，SciPy Developers | 1.18.1 | 滤波、卷积 | BSD-3-Clause |
 | [opencv-python-headless](https://github.com/opencv/opencv-python) | OpenCV Team，Olli-Pekka Heinisuo 打包 | 4.14.0.94 | 画面合成 | OpenCV 是 Apache-2.0，打包脚本是 MIT。安装包里带着 FFmpeg（LGPL-2.1）等 |
